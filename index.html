@@ -15,7 +15,7 @@
 <script>if(typeof L==='undefined'){document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');}</script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
-:root{--red:#c81d25;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc;--sheet-h:46vh}
+:root{--red:#c81d25;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#fff;--soft:#f8fafc;--sheet-h:58vh}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#e5e7eb;-webkit-text-size-adjust:100%}
@@ -31,9 +31,9 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
 #map{flex:1;min-height:0;background:#dbeafe}
 #panel{background:var(--bg);display:flex;flex-direction:column;z-index:1100;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line);flex:0 0 auto}
-.tab{flex:1;background:none;border:none;padding:10px 4px;font-size:13px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+.tab{flex:1;background:none;border:none;padding:8px 4px 7px;font-size:13px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
 .tab.on{color:var(--red);border-bottom-color:var(--red)}
-.pane{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.pane{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;overscroll-behavior:contain}
 .pane.on{display:block}
 .pad{padding:10px 12px}
 .sticky{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
@@ -45,7 +45,18 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
 .chip.trip{border-color:#f59e0b;background:#fffbeb}
 .chip.trip.on{background:#b45309;border-color:#b45309;color:#fff}
 .chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
-.count{font-size:12px;color:var(--mut);padding:6px 2px 0}
+.count{font-size:11.5px;color:var(--mut);padding:3px 2px 0;display:flex;justify-content:space-between;gap:8px}
+.count .clr{color:#1d4ed8;cursor:pointer;white-space:nowrap}
+.fbar{padding:6px 10px 6px}
+.fbar .row{padding:2px 0}
+.sep{flex:0 0 1px;background:var(--line);margin:3px 2px}
+.chip.sel{appearance:none;-webkit-appearance:none;padding-right:22px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23475569'/%3E%3C/svg%3E") no-repeat right 8px center;font:inherit;font-size:12.5px;color:#334155;max-width:46vw}
+.chip.sel.on{background-color:var(--ink);color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E")}
+#sbar input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#sbar{display:none;flex:1;gap:6px;align-items:center;min-width:0}
+#sbar input{flex:1;min-width:0;height:38px;border-radius:10px;border:none;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+header.searching .ttl,header.searching #btnSearch{display:none}
+header.searching #sbar{display:flex}
 .zh{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.5px;margin:12px 2px 6px}
 .card{border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px;background:#fff}
 .card:active{background:#fff1f2}
@@ -123,7 +134,9 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
   #body{flex-direction:column}
   #panel{position:absolute;left:0;right:0;bottom:0;height:var(--sheet-h);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.22);transition:height .22s ease;padding-bottom:env(safe-area-inset-bottom)}
   #panel.drag{transition:none}
-  #grab{flex:0 0 auto;height:22px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+  header p{display:none} header h1{font-size:15.5px}
+  .pane{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+  #grab{flex:0 0 auto;height:18px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
   #grab:before{content:"";width:44px;height:5px;border-radius:9px;background:#cbd5e1}
   #map{position:absolute;inset:0}
   .leaflet-bottom{bottom:calc(var(--sheet-h) + 4px)}
@@ -139,6 +152,7 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
   #panel{width:420px;border-right:1px solid var(--line);order:-1}
   #grab{display:none}
 }
+@supports (height:1dvh){ :root{--sheet-h:58dvh} }
 @media (min-width:1400px){ #panel{width:460px} }
 </style>
 </head>
@@ -149,6 +163,8 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
     <h1>BTS THE CITY ARIRANG · SINGAPORE 2026</h1>
     <p id="sub">官方公告 11/27＋集章 11/30（官方坐標）｜81 項活動・14 處集章點｜時間皆為 SGT</p>
   </div>
+  <div id="sbar"><input id="q" type="search" placeholder="搜尋地點、活動、店名…" autocomplete="off" enterkeyhint="search"><button class="hbtn" id="sClose" aria-label="關閉搜尋">✕</button></div>
+  <button class="hbtn" id="btnSearch" title="搜尋" aria-label="搜尋">🔍</button>
   <button class="hbtn" id="btnLoc" title="我的位置" aria-label="我的位置">📍</button>
   <button class="hbtn" id="btnNight" title="夜間底圖" aria-label="夜間底圖">🌙</button>
   <button class="hbtn" id="btnMenu" title="更多" aria-label="更多">⋯</button>
@@ -171,11 +187,8 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
       <button class="tab" data-p="sp">集章 <span id="spCnt"></span></button>
     </nav>
     <section class="pane on" id="p-ev">
-      <div class="sticky pad">
-        <input class="search" id="q" type="search" placeholder="搜尋地點、活動、店名…" autocomplete="off">
-        <div class="row" id="dateRow"></div>
-        <div class="row" id="catRow"></div>
-        <div class="row" id="flagRow"></div>
+      <div class="sticky fbar">
+        <div class="row" id="fRow"></div>
         <div class="count" id="cnt"></div>
       </div>
       <div class="pad" id="list"></div>
@@ -294,17 +307,36 @@ let F = {date:'all', cats:new Set(), q:'', stamp:false, free:false, live:false, 
 (function initFilters(){
   const days=[]; for(let d='2026-12-01'; d<='2027-01-03'; d=addDay(d,1)) days.push(d);
   const today = ymd(sgtNow());
-  $('#dateRow').innerHTML = `<button class="chip on" data-d="all">全部日期</button>` + days.map(d=>{
-    const t=new Date(d+'T00:00:00'); const c=[17,19,20,22].includes(t.getDate())&&t.getMonth()===11?'🎤':'';
-    return `<button class="chip ${TRIP.has(d)?'trip':''}" data-d="${d}">${d===today?'今天 ':''}${t.getMonth()+1}/${t.getDate()}(${WD[t.getDay()]})${c}</button>`; }).join('');
-  $('#catRow').innerHTML = Object.entries(D.cats).map(([k,[n,c]])=>`<button class="chip" data-c="${k}"><span class="dot" style="background:${c}"></span>${n}</button>`).join('');
-  $('#flagRow').innerHTML = `<button class="chip" data-f="trip">🧳 我的行程日 12/18–23</button><button class="chip" data-f="live">🟢 現在進行中</button><button class="chip" data-f="stamp">★ 集章點</button><button class="chip" data-f="free">免費</button>`;
-  $('#dateRow').onclick = e=>{ const b=e.target.closest('.chip'); if(!b) return; F.date=b.dataset.d; $$('#dateRow .chip').forEach(x=>x.classList.toggle('on',x===b)); render(); };
-  $('#catRow').onclick = e=>{ const b=e.target.closest('.chip'); if(!b) return; const c=b.dataset.c; F.cats.has(c)?F.cats.delete(c):F.cats.add(c); b.classList.toggle('on'); render(); };
-  $('#flagRow').onclick = e=>{ const b=e.target.closest('.chip'); if(!b) return; const f=b.dataset.f; F[f]=!F[f]; b.classList.toggle('on',F[f]); render(); };
-  $('#q').oninput = e=>{ F.q=e.target.value.trim().toLowerCase(); render(); };
-  if (days.includes(today)) { const b=$(`#dateRow .chip[data-d="${today}"]`); if(b){ b.click(); setTimeout(()=>b.scrollIntoView({inline:'center',block:'nearest'}),50);} }
+  const opt = d=>{ const t=new Date(d+'T00:00:00'); const c=[17,19,20,22].includes(t.getDate())&&t.getMonth()===11?' 🎤':'';
+    return `<option value="${d}">${d===today?'今天 ':''}${TRIP.has(d)?'🧳':''}${t.getMonth()+1}/${t.getDate()}(${WD[t.getDay()]})${c}</option>`; };
+  $('#fRow').innerHTML =
+    `<select class="chip sel" id="dateSel" aria-label="日期"><option value="all">📅 全部日期</option>${days.map(opt).join('')}</select>`+
+    `<button class="chip" data-f="trip">🧳 行程日</button><button class="chip" data-f="live">🟢 進行中</button><button class="chip" data-f="stamp">★ 集章</button><button class="chip" data-f="free">免費</button>`+
+    `<span class="sep"></span>`+
+    Object.entries(D.cats).map(([k,[n,c]])=>`<button class="chip" data-c="${k}"><span class="dot" style="background:${c}"></span>${n}</button>`).join('');
+  const sel=$('#dateSel');
+  sel.onchange = ()=>{ F.date=sel.value; sel.classList.toggle('on', F.date!=='all'); render(); };
+  $('#fRow').onclick = e=>{ const b=e.target.closest('button.chip'); if(!b) return;
+    if (b.dataset.c){ const c=b.dataset.c; F.cats.has(c)?F.cats.delete(c):F.cats.add(c); b.classList.toggle('on'); }
+    else { const f=b.dataset.f; F[f]=!F[f]; b.classList.toggle('on',F[f]); }
+    render(); };
+  $('#cnt').addEventListener('click', e=>{ if(e.target.closest('.clr')) resetFilters(); });
+  if (days.includes(today)) { sel.value=today; F.date=today; sel.classList.add('on'); }
 })();
+function resetFilters(){
+  F.date='all'; F.cats.clear(); F.stamp=F.free=F.live=F.trip=false; F.q='';
+  $('#dateSel').value='all'; $('#dateSel').classList.remove('on'); $$('#fRow button.chip').forEach(x=>x.classList.remove('on'));
+  $('#q').value=''; $('header').classList.remove('searching'); render();
+}
+/* 頂部搜尋 */
+function openSearch(){ $('header').classList.add('searching'); $('#q').focus();
+  if (F.date!=='all'){ F.date='all'; $('#dateSel').value='all'; $('#dateSel').classList.remove('on'); render(); }   // 搜尋時看全部日期
+  const t=$('.tab[data-p=ev]'); if(!t.classList.contains('on')) t.click(); if (isSheet()) setSheet('full'); }
+function closeSearch(){ $('header').classList.remove('searching'); if ($('#q').value){ $('#q').value=''; F.q=''; render(); } }
+$('#btnSearch').onclick = openSearch;
+$('#sClose').onclick = closeSearch;
+$('#q').oninput = e=>{ F.q=e.target.value.trim().toLowerCase(); render(); };
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.target.blur(); if (isSheet()) setSheet('half'); } if(e.key==='Escape') closeSearch(); });
 function pass(p){
   if (F.cats.size && !F.cats.has(p.cat)) return false;
   if (F.date!=='all' && !onDate(p,F.date)) return false;
@@ -330,7 +362,8 @@ function render(){
         ps.map(p=>{ const [cn,cc]=D.cats[p.cat]; const [fn,fc]=FEE[p.fee]||['',''];
           return `<div class="ev"><span class="tag" style="background:${cc}">${cn}</span><b>${esc(p.t)}</b>${p.stamp?'<span class="bd b-stamp">★</span>':''}${liveNow(p)?'<span class="bd b-now">進行中</span>':''}<br><span class="muted">${fmtRange(p)}｜${esc(p.time)}</span><span class="bd ${fc}">${fn}</span></div>`; }).join('') + `</div>`; }); });
   $('#list').innerHTML = h || '<div class="note">沒有符合條件的活動，請放寬篩選。</div>';
-  $('#cnt').textContent = `符合 ${ok.length} 項活動・${vis.length} 個地點`;
+  const active = F.date!=='all'||F.cats.size||F.stamp||F.free||F.live||F.trip||F.q;
+  $('#cnt').innerHTML = `<span>符合 ${ok.length} 項活動・${vis.length} 個地點${F.q?`（搜尋「${esc(F.q)}」）`:''}</span>${active?'<span class="clr">清除篩選</span>':''}`;
 }
 $('#list').onclick = e=>{ const c=e.target.closest('.card[data-k]'); if(c) focusVenue(c.dataset.k); };
 render();
@@ -429,8 +462,9 @@ renderStamps();
 $$('.tab').forEach(t=>t.onclick=()=>{ if(t.dataset.p==='ev'||t.dataset.p==='sp'){ itinLayer.clearLayers(); routeLayer.clearLayers(); curDay=null; curRoute=null; $$('.rt').forEach(x=>x.classList.remove('on')); $$('#dayRow .chip').forEach(x=>x.classList.remove('on')); map.getContainer().classList.remove('dim'); }
   $$('.tab').forEach(x=>x.classList.toggle('on',x===t)); $$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t.dataset.p));
   if (t.dataset.p==='it' && curDay===null) showDay(Math.max(0, D.itin.findIndex(d=>d.d===ymd(sgtNow()))));
-  if (isSheet() && getComputedStyle(document.documentElement).getPropertyValue('--sheet-h').trim()==='22vh') setSheet('half'); });
-const SH = {peek:'22vh', half:'46vh', full:'86vh'};
+  if (isSheet() && $('#panel').getBoundingClientRect().height < innerHeight*0.3) setSheet('half'); });
+const VU = (window.CSS && CSS.supports && CSS.supports('height','1dvh')) ? 'dvh' : 'vh';
+const SH = {peek:'24'+VU, half:'58'+VU, full:'88'+VU};
 function setSheet(s){ document.documentElement.style.setProperty('--sheet-h', SH[s]); setTimeout(()=>map.invalidateSize(),250); }
 (function drag(){
   const g=$('#grab'), p=$('#panel'); let y0=null,h0=0;

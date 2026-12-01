@@ -107,6 +107,14 @@ header p{font-size:11px;color:#fecdd3;white-space:nowrap;overflow:hidden;text-ov
 .mc.star>div{outline:3px solid #fbbf24}
 .legend{background:rgba(255,255,255,.95);padding:7px 9px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:11.5px;line-height:1.65}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.me{position:relative;width:64px;height:64px;pointer-events:none}
+.me svg{position:absolute;inset:0;width:64px;height:64px;filter:drop-shadow(0 0 1px rgba(255,255,255,.8));transform-origin:50% 50%;display:none}
+.me.has-h svg{display:block}
+.me-dot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 1px rgba(37,99,235,.4),0 2px 6px rgba(0,0,0,.35)}
+.me-dot:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(37,99,235,.55);animation:mepulse 2s ease-out infinite}
+@keyframes mepulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.me.stale .me-dot{background:#94a3b8}
+.hbtn.follow{background:#2563eb;border-color:#93c5fd;color:#fff}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;z-index:3000;display:none;max-width:90vw}
 #menu{position:fixed;right:10px;top:58px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:3000;display:none;min-width:210px;overflow:hidden}
 #menu button,#menu a{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);padding:11px 14px;font-size:14px;color:var(--ink);text-decoration:none}
@@ -435,11 +443,89 @@ function setSheet(s){ document.documentElement.style.setProperty('--sheet-h', SH
 /* ---------- 工具列 ---------- */
 $('#btnNight').onclick = ()=>{ const on=!map.hasLayer(dark); Object.values(bases).forEach(l=>map.removeLayer(l)); (on?dark:osm).addTo(map); $('#btnNight').classList.toggle('on',on); };
 map.on('baselayerchange',e=>$('#btnNight').classList.toggle('on', e.layer===dark));
-let me=null;
-$('#btnLoc').onclick = ()=>{ if(!navigator.geolocation){ toast('此瀏覽器不支援定位'); return; }
-  toast('定位中…'); navigator.geolocation.getCurrentPosition(pos=>{ const ll=[pos.coords.latitude,pos.coords.longitude];
-    if(me) map.removeLayer(me); me=L.layerGroup([L.circle(ll,{radius:pos.coords.accuracy,color:'#2563eb',weight:1,fillOpacity:.1}),L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1})]).addTo(map);
-    map.setView(ll,16); }, err=>toast('無法取得位置：'+err.message), {enableHighAccuracy:true,timeout:10000}); };
+/* ---------- 我的位置＋朝向 ---------- */
+const LOC = {watch:null, marker:null, circle:null, follow:false, heading:null, rot:0, lastCompass:0, first:true, pos:null};
+function meHTML(){ return `<div class="me"><svg viewBox="0 0 64 64"><defs><radialGradient id="meg" gradientUnits="userSpaceOnUse" cx="32" cy="32" r="30"><stop offset="0" stop-color="#2563eb" stop-opacity=".75"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient></defs><path d="M32 32 L17 4 A30 30 0 0 1 47 4 Z" fill="url(#meg)"/></svg><div class="me-dot"></div></div>`; }
+function applyHeading(){
+  const el = LOC.marker && LOC.marker.getElement(); if(!el) return;
+  const box = el.querySelector('.me'), svg = el.querySelector('svg');
+  if (LOC.heading==null){ box.classList.remove('has-h'); return; }
+  let d = LOC.heading - (((LOC.rot % 360) + 360) % 360); if (d>180) d-=360; if (d<-180) d+=360; LOC.rot += d;  // 走最短角度，避免 359→0 迴轉
+  box.classList.add('has-h'); svg.style.transform = `rotate(${LOC.rot}deg)`;
+}
+let rafPending=false;
+function setHeading(h){ LOC.heading = (h+360)%360; if(!rafPending){ rafPending=true; requestAnimationFrame(()=>{ rafPending=false; applyHeading(); }); } }
+function screenAngle(){ return (screen.orientation && typeof screen.orientation.angle==='number') ? screen.orientation.angle : (window.orientation||0); }
+function onOrient(e){
+  let h=null;
+  if (typeof e.webkitCompassHeading==='number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iOS：已相對正北
+  else if (e.absolute && typeof e.alpha==='number') h = 360 - e.alpha;                                           // Android：絕對方位
+  if (h==null) return;
+  LOC.lastCompass = Date.now(); setHeading(h + screenAngle());
+}
+function addOrientListeners(){
+  if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOrient, true);
+  window.addEventListener('deviceorientation', onOrient, true);   // iOS（webkitCompassHeading）或支援 absolute 的裝置
+}
+function startCompass(){
+  // iOS 13+ 與新版 Chrome 需在點擊事件中直接請求方向感測授權
+  if (typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(r=>{
+      if (r==='granted') addOrientListeners(); else toast('未允許方向感測，改用行走方向顯示朝向');
+    }).catch(()=>addOrientListeners());
+  } else addOrientListeners();
+}
+function stopCompass(){ window.removeEventListener('deviceorientation', onOrient, true); window.removeEventListener('deviceorientationabsolute', onOrient, true); }
+function visCenter(ll, z){   // 手機版：讓位置落在面板上方可見區中央
+  if (!isSheet()) return L.latLng(ll);
+  const sh=$('#panel').getBoundingClientRect().height, pt=map.project(ll,z); pt.y += sh/2; return map.unproject(pt,z);
+}
+function nearestVenue(ll){
+  let best=null, bd=1e9; Object.keys(markers).forEach(k=>{ const v=VEN[k]; const d=map.distance(ll,[v[2],v[3]]); if(d<bd){bd=d;best=k;} });
+  return best ? [best, bd] : null;
+}
+function onPos(pos){
+  const ll=[pos.coords.latitude,pos.coords.longitude], acc=pos.coords.accuracy; LOC.pos=ll;
+  if (!LOC.marker){
+    LOC.circle = L.circle(ll,{radius:acc,color:'#2563eb',weight:1,fillColor:'#2563eb',fillOpacity:.1,interactive:false}).addTo(map);
+    LOC.marker = L.marker(ll,{icon:L.divIcon({className:'',html:meHTML(),iconSize:[64,64],iconAnchor:[32,32]}),interactive:false,zIndexOffset:2000,keyboard:false}).addTo(map);
+  } else { LOC.marker.setLatLng(ll); LOC.circle.setLatLng(ll).setRadius(acc); }
+  LOC.marker.getElement().querySelector('.me').classList.remove('stale');
+  // 沒有羅盤時，用 GPS 行進方向（需移動中）
+  const c=pos.coords; if (Date.now()-LOC.lastCompass>3000 && typeof c.heading==='number' && !isNaN(c.heading) && (c.speed||0)>0.6) setHeading(c.heading);
+  applyHeading();
+  if (LOC.first){ LOC.first=false; const z=Math.max(map.getZoom(),17); map.setView(visCenter(ll,z), z);
+    const n=nearestVenue(ll); if(n) toast(`定位成功（±${Math.round(acc)} m）｜最近：${VEN[n[0]][0]} ${n[1]<1000?Math.round(n[1])+' m':(n[1]/1000).toFixed(1)+' km'}`); }
+  else if (LOC.follow) map.panTo(visCenter(ll,map.getZoom()),{animate:true});
+}
+function onPosErr(err){
+  const m={1:'未允許定位：請到手機設定開啟瀏覽器的位置權限',2:'目前無法取得位置（訊號不足）',3:'定位逾時，請到戶外再試'}[err.code]||err.message;
+  toast(m); if (err.code===1) stopLoc();
+  if (LOC.marker) LOC.marker.getElement().querySelector('.me').classList.add('stale');
+}
+function setLocBtn(){ const b=$('#btnLoc'); b.classList.toggle('on', !!LOC.watch && !LOC.follow); b.classList.toggle('follow', !!LOC.watch && LOC.follow);
+  b.textContent = LOC.watch ? (LOC.follow ? '🧭' : '📍') : '📍'; b.title = LOC.watch ? (LOC.follow ? '跟隨中（再按關閉定位）' : '定位中（按一下跟隨）') : '我的位置'; }
+function startLoc(){
+  if (!navigator.geolocation){ toast('此瀏覽器不支援定位'); return; }
+  if (!window.isSecureContext){ toast('定位需以 https 網址開啟'); return; }
+  startCompass();
+  LOC.first=true; LOC.follow=true;
+  LOC.watch = navigator.geolocation.watchPosition(onPos, onPosErr, {enableHighAccuracy:true, maximumAge:3000, timeout:15000});
+  toast('定位中…'); setLocBtn();
+}
+function stopLoc(){
+  if (LOC.watch!=null) navigator.geolocation.clearWatch(LOC.watch);
+  LOC.watch=null; LOC.follow=false; LOC.heading=null; stopCompass();
+  if (LOC.marker){ map.removeLayer(LOC.marker); map.removeLayer(LOC.circle); LOC.marker=null; LOC.circle=null; }
+  setLocBtn();
+}
+$('#btnLoc').onclick = ()=>{
+  if (!LOC.watch) { startLoc(); return; }
+  if (!LOC.follow) { LOC.follow=true; if (LOC.pos){ const z=Math.max(map.getZoom(),17); map.setView(visCenter(LOC.pos,z), z); } toast('跟隨我的位置'); setLocBtn(); return; }
+  stopLoc(); toast('已關閉定位');
+};
+map.on('dragstart', ()=>{ if (LOC.follow){ LOC.follow=false; setLocBtn(); } });
+window.addEventListener('orientationchange', ()=>{ if(LOC.heading!=null) applyHeading(); });
 $('#btnMenu').onclick = e=>{ e.stopPropagation(); const m=$('#menu'); m.style.display = m.style.display==='block'?'none':'block'; };
 document.addEventListener('click',e=>{ if(!e.target.closest('#menu')) $('#menu').style.display='none'; });
 $('#menu').onclick = e=>{ const b=e.target.closest('button[data-x]'); if(!b) return; const x=b.dataset.x; $('#menu').style.display='none';

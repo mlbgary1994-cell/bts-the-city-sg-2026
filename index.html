@@ -327,7 +327,7 @@ async function loadWx(){
   renderWxLine(); if(curDay!=null && curDay>=0) showDay(curDay, true);
 }
 function wxText(k,d){ const w=WX[k][d]; if(!w) return null;
-  return `${w.icon} <b>${WXLOC[k].name}</b> ${Math.round(w.lo)}–${Math.round(w.hi)}°C・降雨 ${w.pop}%${w.eve!=null?`（18 時後 ${w.eve}%）`:''}`; }
+  return `${w.icon} <b>${WXLOC[k].name}</b> ${Math.round(w.lo)}–${Math.round(w.hi)}°C・${WX.src==='live'?'單小時最高降雨機率':'降雨'} ${w.pop}%${w.eve!=null?`（18 時後 ${w.eve}%）`:''}`; }
 function wxSrc(){ return WX.src==='live' ? `Open-Meteo 即時 ${String(WX.at.getHours()).padStart(2,'0')}:${String(WX.at.getMinutes()).padStart(2,'0')}` : `預報快照 ${D.wx.asof.slice(5).replace('-','/')}`; }
 function renderWxLine(){
   const el=$('#wxLine'); if(!el) return;

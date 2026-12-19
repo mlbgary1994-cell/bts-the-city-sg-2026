@@ -79,6 +79,11 @@ header.searching #sbar{display:flex}
 .st{position:relative;padding:6px 0;font-size:13px;line-height:1.45}
 .st:before{content:"";position:absolute;left:-21px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--c,#334155);border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
 .st .tm{font-weight:800;color:#334155;margin-right:6px;font-variant-numeric:tabular-nums}
+.st{cursor:pointer;border-radius:8px;padding:6px 8px;margin-left:-8px;transition:background .15s}
+.st:before{left:-13px}
+.st:hover{background:#f8fafc}.st.on{background:#fff7ed;box-shadow:inset 3px 0 0 var(--c,#334155)}
+.st .loc{float:right;font-size:12px;color:#94a3b8;margin-left:6px}
+.ipin.on{transform:scale(1.25);box-shadow:0 0 0 4px rgba(245,158,11,.55)}
 .sg{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;line-height:1.5;border:1px solid var(--line);background:var(--soft)}
 .sg.fit-需預約{border-color:#fca5a5;background:#fef2f2}.sg.fit-已預約{border-color:#fda4af;background:#fff1f2}.sg.fit-順路{border-color:#86efac;background:#f0fdf4}.sg.fit-小繞路{border-color:#93c5fd;background:#eff6ff}
 .sg.fit-選配,.sg.fit-非演唱會組{border-color:#d8b4fe;background:#faf5ff}.sg.fit-衝突,.sg.fit-時段不合{border-color:#fecaca;background:#fef2f2}
@@ -415,10 +420,10 @@ function showDay(i, keep){
   itinLayer.clearLayers(); curDay=i; routeLayer.clearLayers(); curRoute=null; $$('.rt').forEach(x=>x.classList.remove('on'));
   map.getContainer().classList.toggle('dim', i>=0);
   if (i<0){ $('#itin').innerHTML='<div class="note">行程圖層已隱藏。</div>'; return; }
-  const d = D.itin[i], pts=[];
+  const d = D.itin[i], pts=[]; itinMk=[];
   d.stops.forEach((s,j)=>{ const ll=D.poi[s[2]]; pts.push(ll);
-    L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="ipin" style="--c:${KIND_C[s[3]]}">${j+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]}), zIndexOffset:1000})
-     .bindPopup(`<div class="pp-t">${j+1}. ${esc(s[1])}</div><div>⏰ ${s[0]}</div>${s[4]?`<div class="muted">${esc(s[4])}</div>`:''}<div class="act"><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}" target="_blank" rel="noopener">Google 導航</a></div>`).addTo(itinLayer); });
+    itinMk[j]=L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="ipin" style="--c:${KIND_C[s[3]]}">${j+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]}), zIndexOffset:1000})
+     .bindPopup(`<div class="pp-t">${j+1}. ${esc(s[1])}</div><div>⏰ ${s[0]}</div>${s[4]?`<div class="muted">${esc(s[4])}</div>`:''}<div class="act"><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}" target="_blank" rel="noopener">Google 導航</a></div>`).on('click',()=>markStop(j,true)).addTo(itinLayer); });
   L.polyline(pts,{color:'#0f172a',weight:3,opacity:.65,dashArray:'6 8'}).addTo(itinLayer);
   const btsV = new Set(); d.bts.forEach(b=>{ if(b[1]) PROG[b[1]].v.forEach(k=>btsV.add(k)); });
   const nearV = [...btsV].filter(k=>{ const v=VEN[k]; return pts.some(p=>Math.hypot((p[0]-v[2])*111, (p[1]-v[3])*111) < 8); });
@@ -428,11 +433,25 @@ function showDay(i, keep){
   const wxs = (d.wx==='both'?['sg','jb']:[d.wx]).map(k=>wxText(k,d.d)).filter(Boolean);
   $('#itin').innerHTML = `<div class="day"><div style="font-weight:900;font-size:15px;margin-bottom:6px">${esc(d.label)}${d.d===ymd(sgtNow())?' <span class="bd b-now">今天</span>':''}</div>
     ${wxs.length?`<div class="wx" style="flex-wrap:wrap">${wxs.join('<span style="color:#cbd5e1">｜</span>')}<span class="src">${wxSrc()}</span></div>`:''}
-    <div class="tl">${d.stops.map((s,j)=>`<div class="st" style="--c:${KIND_C[s[3]]}"><span class="tm">${s[0]}</span><b>${j+1}. ${esc(s[1])}</b>${s[4]?`<div class="muted">${esc(s[4])}</div>`:''}</div>`).join('')}</div>
+    <div class="tl">${d.stops.map((s,j)=>`<div class="st" data-j="${j}" style="--c:${KIND_C[s[3]]}"><span class="loc">📍</span><span class="tm">${s[0]}</span><b>${j+1}. ${esc(s[1])}</b>${s[4]?`<div class="muted">${esc(s[4])}</div>`:''}</div>`).join('')}</div>
     <div class="zh">順路 BTS THE CITY 活動</div>
     ${d.bts.map(b=>{ const p=b[1]?PROG[b[1]]:null; return `<div class="sg fit-${b[2]}"><span class="fit" style="background:${FIT_C[b[2]]||'#334155'}">${b[2]}</span><b>${b[0]}</b>　${p?`<span class="go" data-p="${p.id}">${esc(p.t)}</span>${p.stamp?'<span class="bd b-stamp">★</span>':''}`:''}<div>${esc(b[3])}</div></div>`; }).join('')}</div>`;
 }
-$('#itin').onclick = e=>{ const g=e.target.closest('.go'); if(!g) return; const p=PROG[g.dataset.p]; if(p&&p.v.length){ const d=D.itin[curDay]; const ref=d?D.poi[d.stops[0][2]]:null;
+let itinMk=[];
+function markStop(j, scroll){
+  $$('#itin .st').forEach(x=>x.classList.toggle('on', +x.dataset.j===j));
+  itinMk.forEach((m,k)=>{ const el=m&&m.getElement(); if(el&&el.firstChild) el.firstChild.classList.toggle('on', k===j); });
+  if (scroll){ const el=$(`#itin .st[data-j="${j}"]`); if(el) el.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+}
+function focusStop(j){
+  const m=itinMk[j]; if(!m) return; markStop(j,false);
+  const mob=isSheet(); const big = mob && $('#panel').getBoundingClientRect().height > innerHeight*0.62;
+  if (big) setSheet('half');
+  setTimeout(()=>{ const zz=Math.max(map.getZoom(),16); let ll=m.getLatLng();
+    if (isSheet()){ const pt=map.project(ll,zz); pt.y += ($('#panel').getBoundingClientRect().height)/2 - 90; ll=map.unproject(pt,zz); }
+    map.flyTo(ll, zz, {duration:.6}); setTimeout(()=>m.openPopup(), 650); }, big?300:0);
+}
+$('#itin').onclick = e=>{ const st=e.target.closest('.st'); if(st){ focusStop(+st.dataset.j); return; } const g=e.target.closest('.go'); if(!g) return; const p=PROG[g.dataset.p]; if(p&&p.v.length){ const d=D.itin[curDay]; const ref=d?D.poi[d.stops[0][2]]:null;
   let best=p.v[0]; if(ref){ best=p.v.slice().sort((a,b)=>Math.hypot(VEN[a][2]-ref[0],VEN[a][3]-ref[1])-Math.hypot(VEN[b][2]-ref[0],VEN[b][3]-ref[1]))[0]; } focusVenue(best); } else toast('地點待公布'); };
 
 /* ---------- 散步路線 ---------- */
